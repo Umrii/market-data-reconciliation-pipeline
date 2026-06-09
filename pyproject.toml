@@ -1,0 +1,39 @@
+[project]
+name = "market-data-reconciliation"
+version = "0.1.0"
+description = "A trust layer between raw market-data feeds and downstream consumers: ingest, reconcile, and quality-score multi-source FTSE 100 data."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "httpx>=0.27",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "pyyaml>=6.0",
+    "tenacity>=8.5",
+]
+
+# PEP 735 dependency group — installed by `uv sync` by default.
+[dependency-groups]
+dev = [
+    "pytest>=8.2",
+    "pytest-cov>=5.0",
+    "respx>=0.21",
+    "freezegun>=1.5",
+]
+
+# This is an application, not a distributable library: uv manages the
+# dependency environment but does not try to build/install the project itself.
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+# Flat-layout packages (ingestion/, core/) import cleanly without an install step.
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.coverage.run]
+source = ["ingestion", "core"]
+omit = ["tests/*"]
+
+[tool.coverage.report]
+show_missing = true

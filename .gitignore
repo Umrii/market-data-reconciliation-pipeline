@@ -1,0 +1,35 @@
+dev.env
+.env
+*.env
+!*.env.example
+
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# --- Virtual environments ---
+venv/
+.venv/
+env/
+
+# --- Coverage / test artifacts ---
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# --- Data zones / local stores (regenerable) ---
+raw/
+*.duckdb
+*.duckdb.wal
+
+# --- uv: lockfile IS committed for reproducibility (do not ignore uv.lock) ---
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

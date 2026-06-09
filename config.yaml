@@ -1,0 +1,77 @@
+# =============================================================================
+# Market Data Reconciliation Pipeline — single source of tunable configuration.
+#
+# Per NFR-05, every threshold and source setting lives here so behaviour can be
+# changed without touching code. Secrets (API keys) do NOT belong in this file —
+# they are read from environment variables / dev.env (see `api_key_env` below).
+# =============================================================================
+
+# --- Instrument universe: 10 FTSE 100 equities (London Stock Exchange, .L) ---
+instruments:
+  - BARC.L    # Barclays
+  - HSBA.L    # HSBC Holdings
+  - BP.L      # BP
+  - SHEL.L    # Shell
+  - LSEG.L    # London Stock Exchange Group
+  - GSK.L     # GSK
+  - AZN.L     # AstraZeneca
+  - LLOY.L    # Lloyds Banking Group
+  - TSCO.L    # Tesco
+  - RIO.L     # Rio Tinto
+
+# --- Ingestion behaviour ---
+ingestion:
+  interval: "1min"                  # OHLCV bar size
+  lookback_minutes: 120             # how far back from run_ts each run fetches
+  schedule_granularity_minutes: 5   # run_ts is floored to this -> idempotent re-runs
+
+# --- Storage ---
+storage:
+  raw_dir: "raw"                    # root of the raw (landing) zone
+
+# --- Per-source adapter config. API keys are referenced by env-var name only. ---
+sources:
+  yahoo:
+    enabled: true
+    base_url: "https://query1.finance.yahoo.com/v8/finance/chart"
+    timeout_seconds: 30
+    max_retries: 3
+    backoff_base_seconds: 1.0
+    requests_per_minute: 60         # politeness limit (no official free-tier cap)
+    api_key_env: null               # Yahoo chart endpoint needs no key
+
+  alphavantage:
+    # DISABLED for live ingestion: the free tier no longer serves intraday
+    # (TIME_SERIES_INTRADAY is premium-only as of 2026). Adapter retained + tested;
+    # re-enable if upgraded. Multi-source reconciliation uses seeded data (seed.py).
+    enabled: false
+    base_url: "https://www.alphavantage.co/query"
+    timeout_seconds: 30
+    max_retries: 3
+    backoff_base_seconds: 1.0
+    requests_per_minute: 5          # free tier is very limited (~25 req/day)
+    api_key_env: "alpha_vantage_key"
+
+  twelvedata:
+    # DISABLED for live ingestion: the free plan excludes LSE symbols (US only;
+    # "available starting with the Grow plan"). Adapter retained + tested;
+    # re-enable if upgraded. Multi-source reconciliation uses seeded data (seed.py).
+    enabled: false
+    base_url: "https://api.twelvedata.com/time_series"
+    timeout_seconds: 30
+    max_retries: 3
+    backoff_base_seconds: 1.0
+    requests_per_minute: 8          # free tier: 8 req/min, ~800 req/day
+    api_key_env: "twelve_data_key"
+
+# --- Quality engine thresholds (consumed from Sprint 4; placed here now so all
+#     tuning lives in one file per NFR-05). ---
+quality:
+  discrepancy_pct_threshold: 0.5    # FR-04-1: flag cross-source spread above this %
+  gap_completeness_threshold: 95.0  # FR-04-2: flag sessions below this % completeness
+  staleness_consecutive_bars: 5     # FR-04-3: N identical closes => frozen feed
+  alert_score_threshold: 80         # FR-04-5: fire alert when score < this
+  penalties:                        # FR-04-4: per-detector penalty weights
+    discrepancy: 2
+    gap: 1
+    staleness: 3

@@ -1,0 +1,5 @@
+{
+  "code": 400,
+  "message": "**symbol** BADSYM.L not found. Please specify a valid symbol.",
+  "status": "error"
+}
